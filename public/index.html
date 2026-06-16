@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MatiHub</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--bg:#0a0a0f;--surface:#13131a;--card:#1c1c28;--border:#2a2a3d;--accent:#7c3aed;--accent2:#06b6d4;--text:#f1f1f5;--muted:#8b8b9e;--danger:#ef4444;}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;}
+#splash{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:9999;transition:opacity .5s;}
+.logo-big{font-size:2.8rem;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin-top:1.5rem;}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* PAGES */
+.page{display:none;min-height:100vh;padding-top:60px;}
+.page.active{display:block;}
+/* AUTH */
+#authOverlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(6px);z-index:1000;align-items:center;justify-content:center;}
+#authOverlay.show{display:flex;}
+.auth-box{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:2rem;width:min(90vw,400px);max-height:90vh;overflow-y:auto;}
+.auth-box h2{font-size:1.4rem;margin-bottom:1.5rem;text-align:center;}
+.auth-tabs{display:flex;background:var(--card);border-radius:10px;padding:4px;margin-bottom:1.5rem;}
+.auth-tabs button{flex:1;padding:.5rem;border:none;background:transparent;color:var(--muted);border-radius:8px;cursor:pointer;font-size:.9rem;}
+.auth-tabs button.active{background:var(--accent);color:#fff;}
+.input-group{margin-bottom:1rem;}
+.input-group label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:.4rem;}
+.input-group input{width:100%;background:var(--card);border:1px solid var(--border);color:var(--text);padding:.75rem 1rem;border-radius:10px;font-size:.95rem;outline:none;}
+.input-group input:focus{border-color:var(--accent);}
+.btn-primary{width:100%;padding:.8rem;background:linear-gradient(135deg,var(--accent),#5b21b6);border:none;color:#fff;border-radius:10px;font-size:1rem;font-weight:600;cursor:pointer;}
+.btn-primary:disabled{opacity:.6;cursor:not-allowed;}
+.btn-secondary{width:100%;padding:.7rem;background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:10px;font-size:.9rem;cursor:pointer;margin-top:.5rem;}
+.divider{text-align:center;color:var(--muted);font-size:.8rem;margin:1rem 0;position:relative;}
+.divider::before,.divider::after{content:'';position:absolute;top:50%;width:42%;height:1px;background:var(--border);}
+.divider::before{left:0;}.divider::after{right:0;}
+.btn-google{width:100%;padding:.75rem;background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:10px;cursor:pointer;font-size:.9rem;display:flex;align-items:center;justify-content:center;gap:.6rem;}
+#authClose{float:right;background:none;border:none;color:var(--muted);font-size:1.3rem;cursor:pointer;}
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;height:58px;background:rgba(10,10,15,.95);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 1rem;z-index:100;gap:.8rem;}
+.nav-logo{font-size:1.3rem;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;flex:1;cursor:pointer;}
+.nav-search-wrap{flex:2;max-width:320px;position:relative;}
+.nav-search-wrap input{width:100%;background:var(--card);border:1px solid var(--border);color:var(--text);padding:.5rem 1rem .5rem 2.4rem;border-radius:20px;font-size:.88rem;outline:none;}
+.nav-search-wrap input:focus{border-color:var(--accent);}
+.nav-search-wrap i{position:absolute;left:.8rem;top:50%;transform:translateY(-50%);color:var(--muted);}
+.nav-actions{display:flex;align-items:center;gap:.5rem;}
+.nav-btn{background:none;border:none;color:var(--muted);font-size:1.1rem;cursor:pointer;padding:.4rem;border-radius:8px;position:relative;}
+.nav-btn.has-notif::after{content:'';position:absolute;top:4px;right:4px;width:8px;height:8px;background:var(--danger);border-radius:50%;}
+.avatar-btn{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));border:2px solid var(--accent);cursor:pointer;overflow:hidden;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85rem;}
+.avatar-btn img{width:100%;height:100%;object-fit:cover;}
+#loginNavBtn{background:linear-gradient(135deg,var(--accent),#5b21b6);border:none;color:#fff;padding:.4rem 1rem;border-radius:20px;font-size:.85rem;cursor:pointer;font-weight:600;}
+/* PROFILE DROPDOWN */
+.profile-menu{display:none;position:absolute;top:62px;right:1rem;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:.5rem;min-width:180px;z-index:200;box-shadow:0 8px 32px rgba(0,0,0,.4);}
+.profile-menu.show{display:block;}
+.profile-menu a{display:flex;align-items:center;gap:.6rem;padding:.55rem .8rem;border-radius:8px;color:var(--text);text-decoration:none;font-size:.88rem;cursor:pointer;}
+.profile-menu a:hover{background:var(--card);}
+.divider-line{height:1px;background:var(--border);margin:.3rem 0;}
+.sign-out{color:var(--danger)!important;}
+/* STORIES */
+.stories-wrap{overflow-x:auto;white-space:nowrap;padding:0 1rem 8px;scrollbar-width:none;}
+.stories-wrap::-webkit-scrollbar{display:none;}
+.story-item{display:inline-flex;flex-direction:column;align-items:center;gap:.4rem;margin-right:.8rem;cursor:pointer;}
+/* STORY VIEWER */
+#storyViewer{display:none;position:fixed;inset:0;background:#000;z-index:2000;flex-direction:column;}
+#storyViewer.show{display:flex;}
+.story-progress{display:flex;gap:4px;padding:.8rem 1rem .4rem;}
+.story-progress-bar{flex:1;height:3px;background:rgba(255,255,255,.3);border-radius:2px;overflow:hidden;}
+.story-progress-fill{height:100%;background:#fff;width:0%;transition:width linear;}
+.story-header{display:flex;align-items:center;gap:.7rem;padding:.4rem 1rem;position:absolute;top:40px;left:0;right:0;}
+.story-user-avatar{width:36px;height:36px;border-radius:50%;border:2px solid #fff;overflow:hidden;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85rem;background:linear-gradient(135deg,var(--accent),var(--accent2));}
+.story-user-avatar img{width:100%;height:100%;object-fit:cover;}
+.story-username{color:#fff;font-weight:600;font-size:.9rem;flex:1;}
+.story-time{color:rgba(255,255,255,.7);font-size:.75rem;}
+.story-close{background:none;border:none;color:#fff;font-size:1.4rem;cursor:pointer;padding:.3rem;}
+.story-media{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.story-media img{max-width:100%;max-height:100%;object-fit:contain;}
+.story-media video{max-width:100%;max-height:100%;}
+.story-caption-overlay{position:absolute;bottom:80px;left:0;right:0;padding:1rem;background:linear-gradient(transparent,rgba(0,0,0,.6));color:#fff;font-size:.95rem;}
+.story-nav{position:absolute;top:0;bottom:0;width:40%;cursor:pointer;}
+.story-nav-left{left:0;}
+.story-nav-right{right:0;}
+.story-ring{width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,#f59e0b,var(--accent),var(--accent2));padding:2.5px;}
+.story-ring-inner{width:100%;height:100%;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;overflow:hidden;font-weight:700;font-size:1.2rem;}
+.story-ring-inner img{width:100%;height:100%;object-fit:cover;}
+.story-name{font-size:.68rem;color:var(--muted);max-width:60px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.add-story .story-ring{background:var(--card);border:2px dashed var(--border);}
+.add-story .story-ring-inner{font-size:1.4rem;color:var(--accent);}
+/* LAYOUT */
+.main-layout{display:grid;grid-template-columns:1fr min(600px,100%) 280px;gap:1.2rem;max-width:1100px;margin:0 auto;padding:0 1rem 5rem;}
+@media(max-width:900px){.main-layout{grid-template-columns:1fr;}.sidebar-right{display:none;}}
+/* POST CARD */
+.post-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;margin-bottom:1.2rem;overflow:hidden;}
+.post-header{display:flex;align-items:center;padding:.9rem 1rem;gap:.75rem;}
+.post-avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:700;}
+.post-avatar img{width:100%;height:100%;object-fit:cover;}
+.post-avatar.sm{width:28px;height:28px;font-size:.7rem;}
+.post-user{flex:1;}
+.post-username{font-weight:600;font-size:.92rem;cursor:pointer;}
+.post-username:hover{color:var(--accent);}
+.post-meta{font-size:.75rem;color:var(--muted);}
+.post-menu-btn{background:none;border:none;color:var(--muted);cursor:pointer;padding:.3rem .5rem;border-radius:6px;position:relative;}
+.post-menu-btn:hover{background:var(--card);}
+.post-dropdown{display:none;position:absolute;right:0;top:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.4rem;min-width:140px;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.4);}
+.post-dropdown.show{display:block;}
+.post-dropdown a{display:flex;align-items:center;gap:.5rem;padding:.5rem .7rem;border-radius:6px;color:var(--text);font-size:.85rem;cursor:pointer;}
+.post-dropdown a:hover{background:var(--card);}
+.post-dropdown .del{color:var(--danger);}
+.post-media{width:100%;max-height:520px;object-fit:cover;display:block;}
+.post-video{width:100%;max-height:480px;display:block;background:#000;}
+.post-text-body{padding:1.2rem 1rem;font-size:1rem;line-height:1.6;}
+.post-actions{display:flex;align-items:center;padding:.6rem 1rem;gap:.2rem;}
+.action-btn{background:none;border:none;color:var(--muted);cursor:pointer;padding:.5rem .6rem;border-radius:8px;font-size:.9rem;display:flex;align-items:center;gap:.35rem;transition:.15s;}
+.action-btn:hover{color:var(--text);}
+.action-btn.liked{color:#ef4444;}
+/* EMOJI REACTIONS */
+.reaction-wrap{position:relative;display:inline-flex;}
+.reaction-popup{display:none;position:absolute;bottom:100%;left:0;background:var(--surface);border:1px solid var(--border);border-radius:30px;padding:.4rem .6rem;gap:.3rem;box-shadow:0 4px 20px rgba(0,0,0,.4);z-index:100;white-space:nowrap;}
+.reaction-popup.show{display:flex;}
+.reaction-emoji{font-size:1.6rem;cursor:pointer;transition:transform .15s;padding:.1rem;}
+.reaction-emoji:hover{transform:scale(1.4);}
+.current-reaction{font-size:.95rem;margin-right:.1rem;}
+.action-btn.saved{color:var(--accent);}
+@keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.35)}100%{transform:scale(1)}}
+.action-btn.liked i{animation:pop .2s ease;}
+.spacer{flex:1;}
+.post-body{padding:.2rem 1rem .9rem;}
+.post-likes{font-weight:600;font-size:.88rem;margin-bottom:.3rem;}
+.post-caption{font-size:.9rem;line-height:1.5;}
+.uname{font-weight:600;cursor:pointer;}
+.uname:hover{color:var(--accent);}
+.post-hashtags{color:var(--accent2);font-size:.88rem;margin-top:.2rem;}
+.post-time{color:var(--muted);font-size:.75rem;margin-top:.4rem;}
+.comment-box{display:flex;align-items:center;gap:.6rem;padding:.6rem 1rem;border-top:1px solid var(--border);}
+/* COMMENTS MODAL */
+#commentsModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(6px);z-index:500;align-items:flex-end;justify-content:center;}
+#commentsModal.show{display:flex;}
+.comments-box{background:var(--surface);border:1px solid var(--border);border-radius:18px 18px 0 0;width:100%;max-width:600px;max-height:80vh;display:flex;flex-direction:column;}
+.comments-header{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.2rem;border-bottom:1px solid var(--border);}
+.comments-header h3{font-size:1rem;font-weight:700;}
+.comments-list{flex:1;overflow-y:auto;padding:.8rem 1.2rem;}
+.comment-item{display:flex;gap:.7rem;margin-bottom:.9rem;}
+.comment-avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;overflow:hidden;}
+.comment-avatar img{width:100%;height:100%;object-fit:cover;}
+.comment-content{flex:1;}
+.comment-username{font-weight:600;font-size:.85rem;}
+.comment-text{font-size:.88rem;line-height:1.4;margin-top:.1rem;}
+.comment-time{font-size:.72rem;color:var(--muted);margin-top:.2rem;}
+.comments-input-box{display:flex;align-items:center;gap:.7rem;padding:.8rem 1.2rem;border-top:1px solid var(--border);}
+.comments-input-box input{flex:1;background:var(--card);border:1px solid var(--border);color:var(--text);padding:.6rem 1rem;border-radius:20px;font-size:.9rem;outline:none;}
+.comments-input-box input:focus{border-color:var(--accent);}
+.comments-input-box button{background:none;border:none;color:var(--accent);font-weight:700;cursor:pointer;font-size:.9rem;}
+.comment-input{flex:1;background:none;border:none;color:var(--text);font-size:.88rem;outline:none;}
+.comment-input::placeholder{color:var(--muted);}
+.comment-post-btn{background:none;border:none;color:var(--accent);font-weight:600;font-size:.85rem;cursor:pointer;}
+/* CREATE POST */
+.create-post{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1rem;margin-bottom:1.2rem;}
+.create-post-top{display:flex;align-items:center;gap:.75rem;}
+.create-input{flex:1;background:var(--card);border:1px solid var(--border);color:var(--text);padding:.6rem 1rem;border-radius:20px;font-size:.9rem;outline:none;cursor:pointer;}
+.create-actions{display:flex;gap:.5rem;margin-top:.8rem;padding-top:.8rem;border-top:1px solid var(--border);}
+.create-action-btn{flex:1;background:none;border:none;color:var(--muted);cursor:pointer;padding:.6rem;border-radius:10px;font-size:.82rem;display:flex;align-items:center;justify-content:center;gap:.4rem;transition:.2s;}
+.create-action-btn:hover{background:var(--card);color:var(--text);}
+/* MODALS */
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(6px);z-index:500;align-items:center;justify-content:center;}
+.modal.show{display:flex;}
+.modal-box{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:1.5rem;width:min(92vw,480px);max-height:90vh;overflow-y:auto;}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.2rem;}
+.modal-header h3{font-size:1.1rem;font-weight:700;}
+.modal-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:1.3rem;}
+.upload-zone{border:2px dashed var(--border);border-radius:12px;padding:2.5rem;text-align:center;cursor:pointer;margin-bottom:1rem;transition:.2s;}
+.upload-zone:hover{border-color:var(--accent);background:rgba(124,58,237,.05);}
+.upload-zone .icon{font-size:3rem;margin-bottom:.8rem;display:block;}
+.upload-zone p{color:var(--muted);font-size:.88rem;}
+#photoPreview,#videoPreview{display:none;margin-bottom:1rem;border-radius:12px;overflow:hidden;}
+#photoPreviewImg{width:100%;max-height:300px;object-fit:cover;}
+#videoPreviewVid{width:100%;max-height:300px;}
+.upload-progress{display:none;margin-bottom:1rem;}
+.progress-bar{height:8px;background:var(--card);border-radius:4px;overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:4px;transition:width .3s;width:0%;}
+.progress-text{font-size:.8rem;color:var(--muted);margin-top:.4rem;text-align:center;}
+.caption-input,.text-area{width:100%;background:var(--card);border:1px solid var(--border);color:var(--text);padding:.75rem;border-radius:10px;font-size:.9rem;resize:none;outline:none;margin-bottom:.8rem;}
+.caption-input{min-height:70px;}.text-area{min-height:130px;font-size:1rem;}
+.caption-input:focus,.text-area:focus{border-color:var(--accent);}
+.caption-input::placeholder,.text-area::placeholder{color:var(--muted);}
+.post-options{display:flex;gap:.5rem;margin-bottom:1rem;}
+.opt-btn{padding:.4rem .85rem;background:var(--card);border:1px solid var(--border);color:var(--muted);border-radius:20px;font-size:.8rem;cursor:pointer;}
+.opt-btn.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+/* SIDEBAR */
+.sidebar-right{padding-top:.5rem;}
+.sidebar-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1rem;margin-bottom:1rem;}
+.sidebar-card h4{font-size:.85rem;font-weight:700;color:var(--muted);margin-bottom:.8rem;text-transform:uppercase;}
+.suggest-item{display:flex;align-items:center;gap:.7rem;padding:.4rem 0;}
+.suggest-avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;}
+.suggest-info{flex:1;}
+.suggest-name{font-size:.88rem;font-weight:500;}
+.suggest-sub{font-size:.73rem;color:var(--muted);}
+.follow-btn{background:none;border:1px solid var(--accent);color:var(--accent);padding:.3rem .75rem;border-radius:14px;font-size:.78rem;cursor:pointer;}
+.follow-btn.following{background:var(--accent);color:#fff;}
+.trend-item{padding:.45rem 0;border-bottom:1px solid var(--border);cursor:pointer;}
+.trend-item:last-child{border-bottom:none;}
+.trend-tag{font-size:.88rem;font-weight:600;color:var(--accent2);}
+.trend-count{font-size:.75rem;color:var(--muted);}
+/* BOTTOM NAV */
+.bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:rgba(10,10,15,.95);backdrop-filter:blur(12px);border-top:1px solid var(--border);padding:.5rem 0;z-index:100;}
+@media(max-width:900px){.bottom-nav{display:flex;}.main-layout{padding-bottom:4rem;}}
+.bottom-nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:.2rem;background:none;border:none;color:var(--muted);cursor:pointer;padding:.3rem;font-size:.6rem;transition:.2s;}
+.bottom-nav-item i{font-size:1.2rem;}
+.bottom-nav-item.active{color:var(--accent);}
+/* TOAST */
+#toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--card);border:1px solid var(--border);color:var(--text);padding:.6rem 1.2rem;border-radius:20px;font-size:.85rem;opacity:0;transition:.3s;z-index:9999;white-space:nowrap;}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+/* PROFILE PAGE */
+.profile-page{max-width:680px;margin:0 auto;padding:1rem;}
+.profile-cover{height:180px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:16px;position:relative;margin-bottom:60px;}
+.profile-pic-wrap{position:absolute;bottom:-45px;left:1.2rem;}
+.profile-pic{width:90px;height:90px;border-radius:50%;border:4px solid var(--bg);background:linear-gradient(135deg,var(--accent),var(--accent2));overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:700;}
+.profile-pic img{width:100%;height:100%;object-fit:cover;}
+.profile-info{padding:0 1rem 1rem;}
+.profile-name{font-size:1.3rem;font-weight:700;}
+.profile-username{color:var(--muted);font-size:.88rem;margin-bottom:.5rem;}
+.profile-bio{font-size:.9rem;color:var(--text);margin-bottom:.8rem;line-height:1.5;}
+.profile-stats{display:flex;gap:1.5rem;margin-bottom:1rem;}
+.stat{text-align:center;}
+.stat-num{font-size:1.1rem;font-weight:700;}
+.stat-label{font-size:.75rem;color:var(--muted);}
+.profile-actions{display:flex;gap:.6rem;margin-bottom:1rem;}
+.btn-edit{flex:1;padding:.6rem;background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:10px;cursor:pointer;font-size:.88rem;font-weight:600;}
+.btn-follow{flex:1;padding:.6rem;background:linear-gradient(135deg,var(--accent),#5b21b6);border:none;color:#fff;border-radius:10px;cursor:pointer;font-size:.88rem;font-weight:600;}
+.profile-tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:1rem;}
+.profile-tab{flex:1;padding:.7rem;background:none;border:none;color:var(--muted);cursor:pointer;font-size:.88rem;border-bottom:2px solid transparent;transition:.2s;}
+.profile-tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.posts-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;}
+.grid-post{aspect-ratio:1;overflow:hidden;cursor:pointer;background:var(--card);position:relative;}
+.grid-post img,.grid-post video{width:100%;height:100%;object-fit:cover;}
+.grid-post-overlay{position:absolute;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;color:#fff;font-size:.8rem;gap:.5rem;}
+.grid-post:hover .grid-post-overlay{display:flex;}
+/* SEARCH PAGE */
+.search-page{max-width:680px;margin:0 auto;padding:1rem;}
+.search-bar-big{display:flex;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:.7rem 1rem;gap:.6rem;margin-bottom:1.2rem;}
+.search-bar-big input{flex:1;background:none;border:none;color:var(--text);font-size:1rem;outline:none;}
+.search-bar-big input::placeholder{color:var(--muted);}
+.search-result-item{display:flex;align-items:center;gap:.8rem;padding:.7rem;background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:.6rem;cursor:pointer;}
+.search-result-item:hover{border-color:var(--accent);}
+.search-avatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;overflow:hidden;}
+.search-avatar img{width:100%;height:100%;object-fit:cover;}
+.search-info{flex:1;}
+.search-name{font-weight:600;font-size:.92rem;}
+.search-sub{font-size:.78rem;color:var(--muted);}
+/* NOTIF PAGE */
+.notif-page{max-width:680px;margin:0 auto;padding:1rem;}
+.notif-item{display:flex;align-items:center;gap:.8rem;padding:.8rem;background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:.6rem;}
+.notif-item.unread{border-color:var(--accent);background:rgba(124,58,237,.08);}
+.notif-avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;font-size:.9rem;}
+.notif-text{flex:1;font-size:.88rem;line-height:1.4;}
+.notif-text b{font-weight:600;}
+.notif-time{font-size:.75rem;color:var(--muted);}
+.notif-icon{font-size:1rem;padding:.4rem;border-radius:8px;}
+.notif-like{color:#ef4444;}
+.notif-comment{color:var(--accent2);}
+.notif-follow{color:#22c55e;}
+/* EMPTY */
+.empty-state{text-align:center;padding:3rem;color:var(--muted);}
+.empty-state i{font-size:3rem;margin-bottom:1rem;display:block;opacity:.3;}
+/* CONFIRM MODAL */
+#confirmModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:2000;align-items:center;justify-content:center;}
+#confirmModal.show{display:flex;}
+.confirm-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1.5rem;width:min(88vw,340px);text-align:center;}
+.confirm-box h3{margin-bottom:.5rem;}
+.confirm-box p{color:var(--muted);font-size:.9rem;margin-bottom:1.2rem;}
+.confirm-btns{display:flex;gap:.6rem;}
+.btn-cancel{flex:1;padding:.7rem;background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:10px;cursor:pointer;}
+.btn-delete{flex:1;padding:.7rem;background:var(--danger);border:none;color:#fff;border-radius:10px;cursor:pointer;font-weight:600;}
+</style>
+</head>
+<body>
+<div id="splash">
+  <div class="logo-big">MatiHub</div>
+  <p style="color:var(--muted);margin-top:.5rem;">Connect. Share. Explore.</p>
+  <div class="spinner"></div>
+</div>
+<div id="toast"></div>
+
+<!-- EDIT PROFILE MODAL -->
+<div class="modal" id="editProfileModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>✏️ Edit Profile</h3>
+      <button class="modal-close" onclick="closeModal('editProfileModal')">✕</button>
+    </div>
+    <div style="text-align:center;margin-bottom:1.2rem;">
+      <div id="editProfilePic" style="width:90px;height:90px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));margin:0 auto .8rem;display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:700;overflow:hidden;cursor:pointer;" onclick="document.getElementById('profilePicInput').click()">M</div>
+      <input type="file" id="profilePicInput" accept="image/*" style="display:none" onchange="previewProfilePic(this)"/>
+      <p style="font-size:.8rem;color:var(--muted);">Tap photo to change</p>
+    </div>
+    <div class="input-group">
+      <label>Full Name</label>
+      <input type="text" id="editName" placeholder="Your name"/>
+    </div>
+    <div class="input-group">
+      <label>Bio</label>
+      <textarea id="editBio" placeholder="Write something about yourself..." style="width:100%;background:var(--card);border:1px solid var(--border);color:var(--text);padding:.75rem;border-radius:10px;font-size:.9rem;resize:none;outline:none;min-height:80px;"></textarea>
+    </div>
+    <div class="input-group">
+      <label>Location</label>
+      <input type="text" id="editLocation" placeholder="City, Country"/>
+    </div>
+    <div class="input-group">
+      <label>Website</label>
+      <input type="text" id="editWebsite" placeholder="https://yourwebsite.com"/>
+    </div>
+    <div class="upload-progress" id="picUploadProgress">
+      <div class="progress-bar"><div class="progress-fill" id="picProgressFill"></div></div>
+      <div class="progress-text" id="picProgressText">Uploading...</div>
+    </div>
+    <button class="btn-primary" id="saveProfileBtn" onclick="saveProfile()"><i class="fas fa-save"></i> Save Profile</button>
+  </div>
+</div>
+
+<!-- COMMENTS MODAL -->
+<div id="commentsModal">
+  <div class="comments-box">
+    <div class="comments-header">
+      <h3>💬 Comments</h3>
+      <button class="modal-close" onclick="closeComments()">✕</button>
+    </div>
+    <div class="comments-list" id="commentsList">
+      <div class="empty-state"><i class="fas fa-comment"></i><p>No comments yet</p></div>
+    </div>
+    <div class="comments-input-box">
+      <div class="post-avatar sm" id="commentsAvatar">M</div>
+      <input type="text" id="commentsInput" placeholder="Add a comment..."/>
+      <button onclick="submitComment()">Post</button>
+    </div>
+  </div>
+</div>
+
+<!-- STORY VIEWER -->
+<div id="storyViewer">
+  <div class="story-progress" id="storyProgress"></div>
+  <div class="story-header">
+    <div class="story-user-avatar" id="storyAvatar">M</div>
+    <div class="story-username" id="storyUsername">User</div>
+    <div class="story-time" id="storyTime"></div>
+    <button class="story-close" onclick="closeStory()">✕</button>
+  </div>
+  <div class="story-media" id="storyMedia"></div>
+  <div class="story-caption-overlay" id="storyCaption"></div>
+  <div class="story-nav story-nav-left" onclick="prevStory()"></div>
+  <div class="story-nav story-nav-right" onclick="nextStory()"></div>
+</div>
+
+<!-- STORY UPLOAD MODAL -->
+<div class="modal" id="storyModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>📖 Add Story</h3>
+      <button class="modal-close" onclick="closeModal('storyModal')">✕</button>
+    </div>
+    <div class="upload-zone" id="storyZone" onclick="document.getElementById('storyInput').click()">
+      <span class="icon">📸</span>
+      <p>Tap to select Photo or Video</p>
+      <p style="font-size:.75rem;color:var(--muted);margin-top:.3rem;">Disappears after 24 hours</p>
+    </div>
+    <input type="file" id="storyInput" accept="image/*,video/*" style="display:none" onchange="previewStory(this)"/>
+    <div id="storyPreview" style="display:none;margin-bottom:1rem;border-radius:12px;overflow:hidden;">
+      <img id="storyPreviewImg" style="width:100%;max-height:300px;object-fit:cover;display:none;"/>
+      <video id="storyPreviewVid" controls style="width:100%;max-height:300px;display:none;"></video>
+    </div>
+    <div class="upload-progress" id="storyProgress2">
+      <div class="progress-bar"><div class="progress-fill" id="storyFill"></div></div>
+      <div class="progress-text" id="storyTxt">Uploading...</div>
+    </div>
+    <textarea class="caption-input" id="storyCaption" placeholder="Add a caption..."></textarea>
+    <button class="btn-primary" id="storyBtn" onclick="submitStory()"><i class="fas fa-plus-circle"></i> Add to Story</button>
+  </div>
+</div>
+
+<!-- CONFIRM DELETE -->
+<div id="confirmModal">
+  <div class="confirm-box">
+    <h3>Delete Post?</h3>
+    <p>This action cannot be undone.</p>
+    <div class="confirm-btns">
+      <button class="btn-cancel" onclick="document.getElementById('confirmModal').classList.remove('show')">Cancel</button>
+      <button class="btn-delete" id="confirmDeleteBtn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- PROFILE MENU -->
+<div class="profile-menu" id="profileMenu">
+  <a onclick="showPage('profile');closeProfileMenu()"><i class="fas fa-user" style="color:var(--accent)"></i> My Profile</a>
+  <a onclick="closeProfileMenu()"><i class="fas fa-bookmark" style="color:var(--accent2)"></i> Saved</a>
+  <a onclick="closeProfileMenu()"><i class="fas fa-cog"></i> Settings</a>
+  <div class="divider-line"></div>
+  <a class="sign-out" onclick="signOutUser()"><i class="fas fa-sign-out-alt"></i> Sign Out</a>
+</div>
+
+<!-- AUTH -->
+<div id="authOverlay">
+  <div class="auth-box">
+    <button id="authClose" onclick="closeAuth()">✕</button>
+    <h2>Welcome to MatiHub</h2>
+    <div class="auth-tabs">
+      <button class="active" onclick="switchTab('login')">Login</button>
+      <button onclick="switchTab('signup')">Sign Up</button>
+    </div>
+    <div id="loginForm">
+      <div class="input-group"><label>Email</label><input type="email" id="loginEmail" placeholder="you@example.com"/></div>
+      <div class="input-group"><label>Password</label><input type="password" id="loginPass" placeholder="********"/></div>
+      <button class="btn-primary" id="loginBtn" onclick="doLogin()">Login</button>
+      <div class="divider">or</div>
+      <button class="btn-google" onclick="doGoogle()"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.35-8.16 2.35-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg> Continue with Google</button>
+      <p style="font-size:.82rem;text-align:center;margin-top:1rem;"><a style="color:var(--accent);cursor:pointer;" onclick="showForgot()">Forgot password?</a></p>
+    </div>
+    <div id="signupForm" style="display:none">
+      <div class="input-group"><label>Full Name</label><input type="text" id="signupName" placeholder="Your name"/></div>
+      <div class="input-group"><label>Email</label><input type="email" id="signupEmail" placeholder="you@example.com"/></div>
+      <div class="input-group"><label>Password</label><input type="password" id="signupPass" placeholder="Min 6 characters"/></div>
+      <button class="btn-primary" id="signupBtn" onclick="doSignup()">Create Account</button>
+      <div class="divider">or</div>
+      <button class="btn-google" onclick="doGoogle()"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.35-8.16 2.35-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg> Continue with Google</button>
+    </div>
+  </div>
+</div>
+
+<!-- PHOTO MODAL -->
+<div class="modal" id="photoModal">
+  <div class="modal-box">
+    <div class="modal-header"><h3>📸 Photo Post</h3><button class="modal-close" onclick="closeModal('photoModal')">✕</button></div>
+    <div class="upload-zone" id="photoZone" onclick="document.getElementById('photoInput').click()">
+      <span class="icon">🖼️</span><p>Tap to select a Photo</p><p style="font-size:.75rem;color:var(--muted);margin-top:.3rem;">JPG, PNG, GIF, WebP</p>
+    </div>
+    <input type="file" id="photoInput" accept="image/*" style="display:none" onchange="previewPhoto(this)"/>
+    <div id="photoPreview"><img id="photoPreviewImg" src="" alt=""/></div>
+    <div class="upload-progress" id="photoProgress"><div class="progress-bar"><div class="progress-fill" id="photoFill"></div></div><div class="progress-text" id="photoTxt">0%</div></div>
+    <textarea class="caption-input" id="photoCaption" placeholder="Write a caption... #hashtags"></textarea>
+    <div class="post-options">
+      <button class="opt-btn active" onclick="setPr('pho','public',this)">🌍 Public</button>
+      <button class="opt-btn" onclick="setPr('pho','followers',this)">👥 Followers</button>
+      <button class="opt-btn" onclick="setPr('pho','private',this)">🔒 Private</button>
+    </div>
+    <button class="btn-primary" id="photoBtn" onclick="submitPost('photo')"><i class="fas fa-paper-plane"></i> Share Photo</button>
+  </div>
+</div>
+
+<!-- VIDEO MODAL -->
+<div class="modal" id="videoModal">
+  <div class="modal-box">
+    <div class="modal-header"><h3>🎬 Video Post</h3><button class="modal-close" onclick="closeModal('videoModal')">✕</button></div>
+    <div class="upload-zone" id="videoZone" onclick="document.getElementById('videoInput').click()">
+      <span class="icon">🎥</span><p>Tap to select a Video</p><p style="font-size:.75rem;color:var(--muted);margin-top:.3rem;">MP4, MOV, WebM</p>
+    </div>
+    <input type="file" id="videoInput" accept="video/*" style="display:none" onchange="previewVideo(this)"/>
+    <div id="videoPreview"><video id="videoPreviewVid" controls playsinline></video></div>
+    <div class="upload-progress" id="videoProgress"><div class="progress-bar"><div class="progress-fill" id="videoFill"></div></div><div class="progress-text" id="videoTxt">0%</div></div>
+    <textarea class="caption-input" id="videoCaption" placeholder="Describe your video... #hashtags"></textarea>
+    <div class="post-options">
+      <button class="opt-btn active" onclick="setPr('vid','public',this)">🌍 Public</button>
+      <button class="opt-btn" onclick="setPr('vid','followers',this)">👥 Followers</button>
+      <button class="opt-btn" onclick="setPr('vid','private',this)">🔒 Private</button>
+    </div>
+    <button class="btn-primary" id="videoBtn" onclick="submitPost('video')"><i class="fas fa-paper-plane"></i> Share Video</button>
+  </div>
+</div>
+
+<!-- TEXT MODAL -->
+<div class="modal" id="textModal">
+  <div class="modal-box">
+    <div class="modal-header"><h3>📝 Text Post</h3><button class="modal-close" onclick="closeModal('textModal')">✕</button></div>
+    <textarea class="text-area" id="textContent" placeholder="What's on your mind?&#10;Share your thoughts..."></textarea>
+    <input type="text" id="textTags" placeholder="#hashtags #topics" style="width:100%;background:var(--card);border:1px solid var(--border);color:var(--accent2);padding:.6rem 1rem;border-radius:10px;font-size:.88rem;outline:none;margin-bottom:.8rem;"/>
+    <div class="post-options">
+      <button class="opt-btn active" onclick="setPr('txt','public',this)">🌍 Public</button>
+      <button class="opt-btn" onclick="setPr('txt','followers',this)">👥 Followers</button>
+      <button class="opt-btn" onclick="setPr('txt','private',this)">🔒 Private</button>
+    </div>
+    <button class="btn-primary" id="textBtn" onclick="submitPost('text')"><i class="fas fa-paper-plane"></i> Share Post</button>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo" onclick="showPage('home')">MatiHub</div>
+  <div class="nav-search-wrap"><i class="fas fa-search"></i><input type="text" placeholder="Search users..." id="navSearchInput" oninput="liveSearch(this.value)" onfocus="showPage('search')"/></div>
+  <div class="nav-actions">
+    <button class="nav-btn" onclick="openModal('photoModal')" title="New Post"><i class="fas fa-plus-square"></i></button>
+    <button class="nav-btn" id="notifBtn" onclick="showPage('notif')" title="Notifications"><i class="fas fa-bell"></i></button>
+    <div id="userAvatarWrap" style="display:none"><div class="avatar-btn" id="userAvatar" onclick="toggleProfileMenu()">M</div></div>
+    <button id="loginNavBtn" onclick="openAuth()">Login</button>
+  </div>
+</nav>
+
+<!-- HOME PAGE -->
+<div class="page active" id="homePage">
+  <div style="padding-top:8px;">
+    <div class="stories-wrap" id="storiesWrap">
+      <div class="story-item add-story" onclick="openModal('storyModal')">
+        <div class="story-ring"><div class="story-ring-inner">+</div></div>
+        <span class="story-name">Add Story</span>
+      </div>
+    </div>
+  </div>
+  <div class="main-layout">
+    <div></div>
+    <div>
+      <div class="create-post">
+        <div class="create-post-top">
+          <div class="post-avatar" id="createAvatar">M</div>
+          <input class="create-input" placeholder="What's on your mind?" onclick="openModal('textModal')" readonly/>
+        </div>
+        <div class="create-actions">
+          <button class="create-action-btn" onclick="openModal('photoModal')"><i class="fas fa-image" style="color:#22c55e"></i> Photo</button>
+          <button class="create-action-btn" onclick="openModal('videoModal')"><i class="fas fa-video" style="color:#3b82f6"></i> Video</button>
+          <button class="create-action-btn" onclick="openModal('textModal')"><i class="fas fa-align-left" style="color:#a78bfa"></i> Text</button>
+        </div>
+      </div>
+      <div id="postsContainer"></div>
+      <div id="loadingPosts" style="text-align:center;padding:2rem;color:var(--muted)"><i class="fas fa-spinner fa-spin"></i> Loading...</div>
+    </div>
+    <div class="sidebar-right">
+      <div class="sidebar-card"><h4>Suggested</h4><div id="suggestedUsers"></div></div>
+      <div class="sidebar-card">
+        <h4>🔥 Trending</h4>
+        <div class="trend-item"><div class="trend-tag">#MatiHub</div><div class="trend-count">1.2K posts</div></div>
+        <div class="trend-item"><div class="trend-tag">#Photography</div><div class="trend-count">8.4K posts</div></div>
+        <div class="trend-item"><div class="trend-tag">#Travel</div><div class="trend-count">22K posts</div></div>
+        <div class="trend-item"><div class="trend-tag">#Dhaka</div><div class="trend-count">5.1K posts</div></div>
+        <div class="trend-item"><div class="trend-tag">#Bangladesh</div><div class="trend-count">18K posts</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SEARCH PAGE -->
+<div class="page" id="searchPage">
+  <div class="search-page">
+    <div class="search-bar-big">
+      <i class="fas fa-search" style="color:var(--muted)"></i>
+      <input type="text" id="searchInput" placeholder="Search users, posts, hashtags..." oninput="doSearch(this.value)"/>
+    </div>
+    <div id="searchResults"><div class="empty-state"><i class="fas fa-search"></i><p>Search for users or posts</p></div></div>
+  </div>
+</div>
+
+<!-- NOTIFICATIONS PAGE -->
+<div class="page" id="notifPage">
+  <div class="notif-page">
+    <h2 style="margin-bottom:1rem;font-size:1.2rem;">🔔 Notifications</h2>
+    <div id="notifList"></div>
+  </div>
+</div>
+
+<!-- PROFILE PAGE -->
+<div class="page" id="profilePage">
+  <div class="profile-page">
+    <div class="profile-cover" id="profileCover">
+      <div class="profile-pic-wrap">
+        <div class="profile-pic" id="profilePic">M</div>
+      </div>
+    </div>
+    <div class="profile-info">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:.5rem;">
+        <button class="btn-edit" onclick="openEditProfile()" style="max-width:140px;"><i class="fas fa-edit"></i> Edit Profile</button>
+      </div>
+      <div class="profile-name" id="profileName">Loading...</div>
+      <div class="profile-username" id="profileUsername">@user</div>
+      <div class="profile-bio" id="profileBio"></div>
+      <div class="profile-stats">
+        <div class="stat"><div class="stat-num" id="statPosts">0</div><div class="stat-label">Posts</div></div>
+        <div class="stat"><div class="stat-num" id="statFollowers">0</div><div class="stat-label">Followers</div></div>
+        <div class="stat"><div class="stat-num" id="statFollowing">0</div><div class="stat-label">Following</div></div>
+      </div>
+    </div>
+    <div class="profile-tabs">
+      <button class="profile-tab active" onclick="switchProfileTab('posts',this)"><i class="fas fa-th"></i> Posts</button>
+      <button class="profile-tab" onclick="switchProfileTab('liked',this)"><i class="fas fa-heart"></i> Liked</button>
+    </div>
+    <div id="profilePostsGrid" class="posts-grid"></div>
+    <div id="profileLoading" style="text-align:center;padding:2rem;color:var(--muted)"><i class="fas fa-spinner fa-spin"></i></div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="bottom-nav-item active" id="bnHome" onclick="showPage('home')"><i class="fas fa-home"></i>Home</button>
+  <button class="bottom-nav-item" id="bnSearch" onclick="showPage('search')"><i class="fas fa-search"></i>Search</button>
+  <button class="bottom-nav-item" onclick="openModal('photoModal')"><i class="fas fa-plus-circle" style="color:var(--accent);font-size:1.6rem"></i></button>
+  <button class="bottom-nav-item" id="bnNotif" onclick="showPage('notif')"><i class="fas fa-bell"></i>Activity</button>
+  <button class="bottom-nav-item" id="bnProfile" onclick="currentUser?showPage('profile'):openAuth()"><i class="fas fa-user"></i>Profile</button>
+</div>
+
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signInWithPopup,GoogleAuthProvider,signOut,onAuthStateChanged,updateProfile,sendPasswordResetEmail}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import{getFirestore,collection,addDoc,getDocs,getDoc,deleteDoc,orderBy,query,limit,where,doc,updateDoc,arrayUnion,arrayRemove,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const FB={apiKey:"AIzaSyCU3QOIFBaoLcirJuheff402ud_BFZpAuE",authDomain:"matihub-20158.firebaseapp.com",projectId:"matihub-20158",storageBucket:"matihub-20158.firebasestorage.app",messagingSenderId:"852735631241",appId:"1:852735631241:web:d43e8c699227f84e900b58"};
+const CLOUD="ddbnmt17y",PRESET="matihub_upload";
+const app=initializeApp(FB),auth=getAuth(app),db=getFirestore(app),gp=new GoogleAuthProvider();
+let currentUser=null,phoFile=null,vidFile=null;
+const pr={pho:'public',vid:'public',txt:'public'};
+
+window.addEventListener('load',()=>{setTimeout(()=>{const s=document.getElementById('splash');s.style.opacity='0';setTimeout(()=>s.remove(),500);},1800);});
+
+onAuthStateChanged(auth,u=>{
+  currentUser=u;
+  const lb=document.getElementById('loginNavBtn'),aw=document.getElementById('userAvatarWrap'),ua=document.getElementById('userAvatar'),ca=document.getElementById('createAvatar');
+  if(u){
+    lb.style.display='none';aw.style.display='block';
+    const i=(u.displayName||u.email||'U').charAt(0).toUpperCase();
+    ca.textContent=i;
+    ua.innerHTML=u.photoURL?`<img src="${u.photoURL}">`:`${i}`;
+    loadSuggested();loadNotifs();
+  }else{lb.style.display='block';aw.style.display='none';}
+  loadPosts();
+});
+
+// PAGE NAVIGATION
+window.showPage=p=>{
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.getElementById(p+'Page').classList.add('active');
+  document.querySelectorAll('.bottom-nav-item').forEach(x=>x.classList.remove('active'));
+  const map={home:'bnHome',search:'bnSearch',notif:'bnNotif',profile:'bnProfile'};
+  if(map[p])document.getElementById(map[p]).classList.add('active');
+  if(p==='profile'&&currentUser)loadProfile();
+  if(p==='notif')loadNotifs();
+  window.scrollTo(0,0);
+};
+
+// AUTH
+window.openAuth=()=>document.getElementById('authOverlay').classList.add('show');
+window.closeAuth=()=>document.getElementById('authOverlay').classList.remove('show');
+window.closeProfileMenu=()=>document.getElementById('profileMenu').classList.remove('show');
+window.switchTab=t=>{const tabs=document.querySelectorAll('.auth-tabs button');tabs[0].classList.toggle('active',t==='login');tabs[1].classList.toggle('active',t==='signup');document.getElementById('loginForm').style.display=t==='login'?'block':'none';document.getElementById('signupForm').style.display=t==='signup'?'block':'none';};
+window.doLogin=async()=>{const e=document.getElementById('loginEmail').value.trim(),p=document.getElementById('loginPass').value;if(!e||!p)return showToast('Please fill all fields');const b=document.getElementById('loginBtn');b.disabled=true;b.textContent='Logging in...';try{await signInWithEmailAndPassword(auth,e,p);closeAuth();showToast('✅ Welcome back!');}catch(err){showToast('❌ Wrong email or password');}b.disabled=false;b.textContent='Login';};
+window.doSignup=async()=>{const n=document.getElementById('signupName').value.trim(),e=document.getElementById('signupEmail').value.trim(),p=document.getElementById('signupPass').value;if(!n||!e||!p)return showToast('Fill all fields');if(p.length<6)return showToast('Password min 6 chars');const b=document.getElementById('signupBtn');b.disabled=true;b.textContent='Creating...';try{const cr=await createUserWithEmailAndPassword(auth,e,p);await updateProfile(cr.user,{displayName:n});await addDoc(collection(db,'users'),{uid:cr.user.uid,name:n,email:e,bio:'',followers:[],following:[],createdAt:serverTimestamp()});closeAuth();showToast('🎉 Account created!');}catch(err){showToast('❌ '+err.code);}b.disabled=false;b.textContent='Create Account';};
+window.doGoogle=async()=>{try{await signInWithPopup(auth,gp);closeAuth();showToast('✅ Signed in!');}catch(e){showToast('❌ Google sign-in failed');}};
+window.signOutUser=async()=>{await signOut(auth);closeProfileMenu();showPage('home');showToast('👋 Signed out');};
+window.showForgot=async()=>{const e=document.getElementById('loginEmail').value.trim();if(!e)return showToast('Enter email first');try{await sendPasswordResetEmail(auth,e);showToast('📧 Reset email sent!');}catch(e){showToast('❌ Email not found');}};
+window.toggleProfileMenu=()=>document.getElementById('profileMenu').classList.toggle('show');
+document.addEventListener('click',e=>{if(!e.target.closest('#userAvatarWrap')&&!e.target.closest('#profileMenu'))document.getElementById('profileMenu').classList.remove('show');document.querySelectorAll('.post-dropdown.show').forEach(d=>{if(!e.target.closest('.post-menu-btn'))d.classList.remove('show');});});
+
+// MODALS
+window.openModal=id=>{if(!currentUser){openAuth();return;}document.getElementById(id).classList.add('show');};
+window.closeModal=id=>{
+  document.getElementById(id).classList.remove('show');
+  if(id==='photoModal'){document.getElementById('photoInput').value='';document.getElementById('photoPreview').style.display='none';document.getElementById('photoZone').style.display='block';document.getElementById('photoCaption').value='';document.getElementById('photoProgress').style.display='none';document.getElementById('photoFill').style.width='0%';const b=document.getElementById('photoBtn');b.disabled=false;b.innerHTML='<i class="fas fa-paper-plane"></i> Share Photo';phoFile=null;}
+  if(id==='videoModal'){document.getElementById('videoInput').value='';document.getElementById('videoPreview').style.display='none';document.getElementById('videoZone').style.display='block';document.getElementById('videoCaption').value='';document.getElementById('videoProgress').style.display='none';document.getElementById('videoFill').style.width='0%';const b=document.getElementById('videoBtn');b.disabled=false;b.innerHTML='<i class="fas fa-paper-plane"></i> Share Video';vidFile=null;}
+  if(id==='textModal'){document.getElementById('textContent').value='';document.getElementById('textTags').value='';const b=document.getElementById('textBtn');b.disabled=false;b.innerHTML='<i class="fas fa-paper-plane"></i> Share Post';}
+};
+window.previewPhoto=inp=>{phoFile=inp.files[0];if(!phoFile)return;document.getElementById('photoPreviewImg').src=URL.createObjectURL(phoFile);document.getElementById('photoPreview').style.display='block';document.getElementById('photoZone').style.display='none';};
+window.previewVideo=inp=>{vidFile=inp.files[0];if(!vidFile)return;document.getElementById('videoPreviewVid').src=URL.createObjectURL(vidFile);document.getElementById('videoPreview').style.display='block';document.getElementById('videoZone').style.display='none';};
+window.setPr=(k,v,btn)=>{pr[k]=v;const p=btn.closest('.post-options');p.querySelectorAll('.opt-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');};
+
+async function uploadCloud(file,type){return new Promise((res,rej)=>{const fd=new FormData();fd.append('file',file);fd.append('upload_preset',PRESET);const fillId=type==='photo'?'photoFill':'videoFill',txtId=type==='photo'?'photoTxt':'videoTxt';const xhr=new XMLHttpRequest();xhr.open('POST',`https://api.cloudinary.com/v1_1/${CLOUD}/${type==='photo'?'image':'video'}/upload`);xhr.upload.onprogress=e=>{if(e.lengthComputable){const p=Math.round(e.loaded/e.total*100);document.getElementById(fillId).style.width=p+'%';document.getElementById(txtId).textContent='Uploading '+p+'%';}};xhr.onload=()=>{if(xhr.status===200)res(JSON.parse(xhr.responseText).secure_url);else rej(new Error('Upload failed'));};xhr.onerror=()=>rej(new Error('Network error'));xhr.send(fd);});}
+
+window.submitPost=async type=>{
+  if(!currentUser)return openAuth();
+  let mURL='',cap='',priv,btn,postType=type;
+  if(type==='photo'){if(!phoFile)return showToast('Select a photo');cap=document.getElementById('photoCaption').value.trim();priv=pr.pho;btn=document.getElementById('photoBtn');btn.disabled=true;btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Uploading...';document.getElementById('photoProgress').style.display='block';try{mURL=await uploadCloud(phoFile,'photo');}catch(e){showToast('❌ Upload failed');btn.disabled=false;btn.innerHTML='<i class="fas fa-paper-plane"></i> Share Photo';return;}}
+  else if(type==='video'){if(!vidFile)return showToast('Select a video');cap=document.getElementById('videoCaption').value.trim();priv=pr.vid;btn=document.getElementById('videoBtn');btn.disabled=true;btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Uploading...';document.getElementById('videoProgress').style.display='block';try{mURL=await uploadCloud(vidFile,'video');}catch(e){showToast('❌ Upload failed');btn.disabled=false;btn.innerHTML='<i class="fas fa-paper-plane"></i> Share Video';return;}}
+  else{const txt=document.getElementById('textContent').value.trim(),tags=document.getElementById('textTags').value.trim();if(!txt)return showToast('Write something');cap=txt+(tags?' '+tags:'');priv=pr.txt;btn=document.getElementById('textBtn');btn.disabled=true;btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Sharing...';}
+  try{
+    await addDoc(collection(db,'posts'),{uid:currentUser.uid,username:currentUser.displayName||'User',avatar:currentUser.photoURL||'',caption:cap,mediaURL:mURL,postType,privacy:priv,likes:[],comments:[],createdAt:serverTimestamp()});
+    closeModal(type==='photo'?'photoModal':type==='video'?'videoModal':'textModal');
+    showToast('🎉 Post shared!');loadPosts();
+  }catch(e){showToast('❌ Error');btn.disabled=false;}
+};
+
+// LOAD POSTS
+async function loadPosts(){const c=document.getElementById('postsContainer'),l=document.getElementById('loadingPosts');c.innerHTML='';l.style.display='block';try{const q=query(collection(db,'posts'),orderBy('createdAt','desc'),limit(30));const sn=await getDocs(q);l.style.display='none';if(sn.empty){c.innerHTML='<div class="empty-state"><i class="fas fa-camera"></i><p>No posts yet!<br>Be the first to share.</p></div>';return;}sn.forEach(d=>c.appendChild(mkCard({id:d.id,...d.data()})));}catch(e){l.innerHTML='<p style="color:var(--muted);text-align:center;padding:2rem">Could not load posts.</p>';}}
+
+function mkCard(p){
+  const lk=currentUser&&p.likes?.includes(currentUser.uid),t=p.createdAt?timeAgo(p.createdAt.toDate()):'Just now';
+  const ht=(p.caption||'').match(/#\w+/g)||[],cc=(p.caption||'').replace(/#\w+/g,'').trim();
+  const ini=(p.username||'U').charAt(0).toUpperCase();
+  const isOwner=currentUser&&p.uid===currentUser.uid;
+  const mediaHTML=p.mediaURL
+    ?(p.postType==='video'?`<video class="post-video" controls playsinline preload="metadata"><source src="${p.mediaURL}"></video>`:`<img class="post-media" src="${p.mediaURL}" loading="lazy"/>`)
+    :(p.postType==='text'&&cc?`<div class="post-text-body" style="font-size:${cc.length>120?'1rem':'1.25rem'}">${cc}</div>`:'');
+  const showCaption=p.postType!=='text'&&cc;
+  const el=document.createElement('div');el.className='post-card';el.id='pc_'+p.id;
+  el.innerHTML=`
+    <div class="post-header">
+      <div class="post-avatar">${p.avatar?`<img src="${p.avatar}">`:`${ini}`}</div>
+      <div class="post-user">
+        <div class="post-username">${p.username||'User'}</div>
+        <div class="post-meta">${t} · ${p.privacy==='public'?'🌍':p.privacy==='followers'?'👥':'🔒'} · ${p.postType==='photo'?'📸':p.postType==='video'?'🎬':'📝'}</div>
+      </div>
+      <div style="position:relative;">
+        <button class="post-menu-btn" onclick="togglePostMenu('pm_${p.id}')"><i class="fas fa-ellipsis-h"></i></button>
+        <div class="post-dropdown" id="pm_${p.id}">
+          <a onclick="sharePost('${p.id}')"><i class="fas fa-share"></i> Share Link</a>
+          ${isOwner?`<a class="del" onclick="confirmDelete('${p.id}')"><i class="fas fa-trash"></i> Delete Post</a>`:''}
+          <a onclick="showToast('Reported!')"><i class="fas fa-flag"></i> Report</a>
+        </div>
+      </div>
+    </div>
+    ${mediaHTML}
+    <div class="post-actions">
+      <div class="reaction-wrap">
+        <button class="action-btn${lk?' liked':''}" onclick="toggleLike('${p.id}',this)" onmouseenter="showReactions('${p.id}')" ontouchstart="startLongPress('${p.id}',event)" ontouchend="endLongPress()">
+          <span class="current-reaction" id="rx_${p.id}">${p.reactions?.[currentUser?.uid]||''}</span>
+          <i class="${lk?'fas':'far'} fa-heart"></i>
+          <span>${p.likes?.length||0}</span>
+        </button>
+        <div class="reaction-popup" id="rp_${p.id}" onmouseleave="hideReactions('${p.id}')">
+          <span class="reaction-emoji" onclick="setReaction('${p.id}','❤️')">❤️</span>
+          <span class="reaction-emoji" onclick="setReaction('${p.id}','😂')">😂</span>
+          <span class="reaction-emoji" onclick="setReaction('${p.id}','😮')">😮</span>
+          <span class="reaction-emoji" onclick="setReaction('${p.id}','😢')">😢</span>
+          <span class="reaction-emoji" onclick="setReaction('${p.id}','😡')">😡</span>
+          <span class="reaction-emoji" onclick="setReaction('${p.id}','👍')">👍</span>
+        </div>
+      </div>
+      <button class="action-btn"><i class="far fa-comment"></i><span>${p.comments?.length||0}</span></button>
+      <button class="action-btn" onclick="sharePost('${p.id}')"><i class="fas fa-share"></i></button>
+      <div class="spacer"></div>
+      <button class="action-btn" onclick="this.classList.toggle('saved');this.querySelector('i').className=this.classList.contains('saved')?'fas fa-bookmark':'far fa-bookmark'"><i class="far fa-bookmark"></i></button>
+    </div>
+    <div class="post-body">
+      ${p.likes?.length?`<div class="post-likes">${p.likes.length} like${p.likes.length!==1?'s':''}</div>`:''}
+      ${showCaption?`<div class="post-caption"><span class="uname">${p.username}</span> ${cc}</div>`:''}
+      ${ht.length?`<div class="post-hashtags">${ht.join(' ')}</div>`:''}
+      <div class="post-time">${t}</div>
+    </div>
+    <div class="comment-box">
+      <div class="post-avatar sm">${ini}</div>
+      <input class="comment-input" placeholder="Add a comment..." id="cmt_${p.id}"/>
+      <button class="comment-post-btn" onclick="postComment('${p.id}')">Post</button>
+    </div>`;
+  return el;
+}
+
+window.togglePostMenu=id=>{const d=document.getElementById(id);document.querySelectorAll('.post-dropdown').forEach(x=>{if(x.id!==id)x.classList.remove('show');});d.classList.toggle('show');};
+
+// DELETE
+let deleteTarget=null;
+window.confirmDelete=id=>{deleteTarget=id;document.getElementById('confirmModal').classList.add('show');document.querySelectorAll('.post-dropdown').forEach(x=>x.classList.remove('show'));};
+document.getElementById('confirmDeleteBtn').onclick=async()=>{if(!deleteTarget)return;try{await deleteDoc(doc(db,'posts',deleteTarget));document.getElementById('pc_'+deleteTarget)?.remove();document.getElementById('confirmModal').classList.remove('show');showToast('🗑️ Post deleted');deleteTarget=null;}catch(e){showToast('❌ Delete failed');}};
+
+window.toggleLike=async(id,btn)=>{if(!currentUser)return openAuth();const lk=btn.classList.contains('liked');btn.classList.toggle('liked');btn.querySelector('i').className=lk?'far fa-heart':'fas fa-heart';const sp=btn.querySelector('span:last-child');sp.textContent=lk?parseInt(sp.textContent)-1:parseInt(sp.textContent)+1;await updateDoc(doc(db,'posts',id),{likes:lk?arrayRemove(currentUser.uid):arrayUnion(currentUser.uid)});};
+
+// EMOJI REACTIONS
+let longPressTimer=null;
+window.startLongPress=(id,e)=>{e.preventDefault();longPressTimer=setTimeout(()=>showReactions(id),500);};
+window.endLongPress=()=>{if(longPressTimer)clearTimeout(longPressTimer);};
+window.showReactions=id=>{document.querySelectorAll('.reaction-popup').forEach(p=>p.classList.remove('show'));document.getElementById('rp_'+id)?.classList.add('show');};
+window.hideReactions=id=>{document.getElementById('rp_'+id)?.classList.remove('show');};
+window.setReaction=async(id,emoji)=>{
+  if(!currentUser)return openAuth();
+  hideReactions(id);
+  const rxEl=document.getElementById('rx_'+id);
+  const old=rxEl?.textContent;
+  if(rxEl)rxEl.textContent=emoji;
+  const btn=rxEl?.closest('.action-btn');
+  if(btn){btn.classList.add('liked');btn.querySelector('i').className='fas fa-heart';}
+  await updateDoc(doc(db,'posts',id),{[`reactions.${currentUser.uid}`]:emoji,likes:arrayUnion(currentUser.uid)});
+  showToast(emoji+' Reacted!');
+};
+document.addEventListener('click',e=>{if(!e.target.closest('.reaction-wrap'))document.querySelectorAll('.reaction-popup').forEach(p=>p.classList.remove('show'));});
+window.postComment=async id=>{if(!currentUser)return openAuth();const inp=document.getElementById(`cmt_${id}`),t=inp.value.trim();if(!t)return;inp.value='';await updateDoc(doc(db,'posts',id),{comments:arrayUnion({uid:currentUser.uid,username:currentUser.displayName,avatar:currentUser.photoURL||'',text:t,time:Date.now()})});showToast('💬 Comment posted!');};
+
+// COMMENTS MODAL
+let activePostId=null;
+window.openComments=async(postId,comments)=>{
+  activePostId=postId;
+  document.getElementById('commentsModal').classList.add('show');
+  const list=document.getElementById('commentsList');
+  const ca=document.getElementById('commentsAvatar');
+  if(currentUser){const i=(currentUser.displayName||'U').charAt(0).toUpperCase();ca.innerHTML=currentUser.photoURL?`<img src="${currentUser.photoURL}" style="width:100%;height:100%;object-fit:cover;">`:`${i}`;}
+  if(!comments||!comments.length){list.innerHTML='<div class="empty-state"><i class="fas fa-comment"></i><p>No comments yet. Be first!</p></div>';return;}
+  list.innerHTML=comments.map(c=>{const ini=(c.username||'U').charAt(0).toUpperCase();const t=c.time?timeAgo(new Date(c.time)):'';return`<div class="comment-item"><div class="comment-avatar">${c.avatar?`<img src="${c.avatar}">`:`${ini}`}</div><div class="comment-content"><div class="comment-username">${c.username||'User'}</div><div class="comment-text">${c.text}</div><div class="comment-time">${t}</div></div></div>`;}).join('');
+  list.scrollTop=list.scrollHeight;
+};
+window.closeComments=()=>{document.getElementById('commentsModal').classList.remove('show');activePostId=null;document.getElementById('commentsInput').value='';};
+window.submitComment=async()=>{
+  if(!currentUser)return openAuth();
+  if(!activePostId)return;
+  const inp=document.getElementById('commentsInput'),t=inp.value.trim();
+  if(!t)return;
+  inp.value='';
+  const newComment={uid:currentUser.uid,username:currentUser.displayName,avatar:currentUser.photoURL||'',text:t,time:Date.now()};
+  await updateDoc(doc(db,'posts',activePostId),{comments:arrayUnion(newComment)});
+  const list=document.getElementById('commentsList');
+  const ini=(currentUser.displayName||'U').charAt(0).toUpperCase();
+  const div=document.createElement('div');div.className='comment-item';
+  div.innerHTML=`<div class="comment-avatar">${currentUser.photoURL?`<img src="${currentUser.photoURL}" style="width:100%;height:100%;object-fit:cover;">`:`${ini}`}</div><div class="comment-content"><div class="comment-username">${currentUser.displayName||'User'}</div><div class="comment-text">${t}</div><div class="comment-time">Just now</div></div>`;
+  if(list.querySelector('.empty-state'))list.innerHTML='';
+  list.appendChild(div);list.scrollTop=list.scrollHeight;
+  showToast('💬 Comment posted!');
+};
+window.sharePost=id=>{navigator.clipboard?.writeText(`${location.origin}?post=${id}`).then(()=>showToast('🔗 Link copied!'));document.querySelectorAll('.post-dropdown').forEach(x=>x.classList.remove('show'));};
+
+// PROFILE
+async function loadProfile(){if(!currentUser)return;const pn=document.getElementById('profileName'),pu=document.getElementById('profileUsername'),pp=document.getElementById('profilePic'),grid=document.getElementById('profilePostsGrid'),pl=document.getElementById('profileLoading');pn.textContent=currentUser.displayName||'User';pu.textContent='@'+(currentUser.email||'').split('@')[0];if(currentUser.photoURL)pp.innerHTML=`<img src="${currentUser.photoURL}">`;else pp.textContent=(currentUser.displayName||'U').charAt(0).toUpperCase();grid.innerHTML='';pl.style.display='block';try{const q=query(collection(db,'posts'),where('uid','==',currentUser.uid),orderBy('createdAt','desc'));const sn=await getDocs(q);pl.style.display='none';document.getElementById('statPosts').textContent=sn.size;sn.forEach(d=>{const p={id:d.id,...d.data()};const div=document.createElement('div');div.className='grid-post';div.onclick=()=>showPage('home');const thumb=p.mediaURL?(p.postType==='video'?`<video src="${p.mediaURL}" muted playsinline></video>`:`<img src="${p.mediaURL}" loading="lazy"/>`):`<div style="display:flex;align-items:center;justify-content:center;height:100%;padding:.5rem;font-size:.75rem;color:var(--muted);text-align:center;">${(p.caption||'').substring(0,60)}</div>`;div.innerHTML=thumb+`<div class="grid-post-overlay"><i class="fas fa-heart"></i>${p.likes?.length||0} <i class="fas fa-comment"></i>${p.comments?.length||0}</div>`;grid.appendChild(div);});}catch(e){pl.textContent='Could not load posts';}}
+
+window.switchProfileTab=(tab,btn)=>{document.querySelectorAll('.profile-tab').forEach(t=>t.classList.remove('active'));btn.classList.add('active');if(tab==='liked')showToast('Liked posts coming soon!');else loadProfile();};
+
+// FOLLOW SYSTEM
+window.toggleFollow=async(targetUid,btn)=>{
+  if(!currentUser)return openAuth();
+  if(currentUser.uid===targetUid)return;
+  const isFollowing=btn.classList.contains('following');
+  btn.classList.toggle('following');
+  btn.textContent=isFollowing?'Follow':'Following';
+  // update current user's following
+  const mySnap=await getDocs(query(collection(db,'users'),where('uid','==',currentUser.uid),limit(1)));
+  if(!mySnap.empty)await updateDoc(doc(db,'users',mySnap.docs[0].id),{following:isFollowing?arrayRemove(targetUid):arrayUnion(targetUid)});
+  // update target user's followers
+  const theirSnap=await getDocs(query(collection(db,'users'),where('uid','==',targetUid),limit(1)));
+  if(!theirSnap.empty)await updateDoc(doc(db,'users',theirSnap.docs[0].id),{followers:isFollowing?arrayRemove(currentUser.uid):arrayUnion(currentUser.uid)});
+  showToast(isFollowing?'Unfollowed':'✅ Following!');
+};
+
+// EDIT PROFILE
+window.openEditProfile=()=>{
+  if(!currentUser)return;
+  document.getElementById('editName').value=currentUser.displayName||'';
+  const ep=document.getElementById('editProfilePic');
+  if(currentUser.photoURL)ep.innerHTML=`<img src="${currentUser.photoURL}" style="width:100%;height:100%;object-fit:cover;">`;
+  else ep.textContent=(currentUser.displayName||'U').charAt(0).toUpperCase();
+  getDocs(query(collection(db,'users'),where('uid','==',currentUser.uid),limit(1))).then(sn=>{
+    if(!sn.empty){const d=sn.docs[0].data();document.getElementById('editBio').value=d.bio||'';document.getElementById('editLocation').value=d.location||'';document.getElementById('editWebsite').value=d.website||'';}
+  });
+  document.getElementById('editProfileModal').classList.add('show');
+};
+let newProfilePicFile=null;
+window.previewProfilePic=inp=>{newProfilePicFile=inp.files[0];if(!newProfilePicFile)return;document.getElementById('editProfilePic').innerHTML=`<img src="${URL.createObjectURL(newProfilePicFile)}" style="width:100%;height:100%;object-fit:cover;">`;};
+window.saveProfile=async()=>{
+  if(!currentUser)return;
+  const btn=document.getElementById('saveProfileBtn');btn.disabled=true;btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Saving...';
+  try{
+    let photoURL=currentUser.photoURL||'';
+    if(newProfilePicFile){document.getElementById('picUploadProgress').style.display='block';photoURL=await uploadCloud(newProfilePicFile,'photo');}
+    const newName=document.getElementById('editName').value.trim()||currentUser.displayName;
+    await updateProfile(currentUser,{displayName:newName,photoURL});
+    const sn=await getDocs(query(collection(db,'users'),where('uid','==',currentUser.uid),limit(1)));
+    const bio=document.getElementById('editBio').value.trim(),location=document.getElementById('editLocation').value.trim(),website=document.getElementById('editWebsite').value.trim();
+    if(!sn.empty){await updateDoc(doc(db,'users',sn.docs[0].id),{name:newName,bio,location,website,avatar:photoURL});}
+    else{await addDoc(collection(db,'users'),{uid:currentUser.uid,name:newName,bio,location,website,avatar:photoURL,followers:[],following:[],createdAt:serverTimestamp()});}
+    closeModal('editProfileModal');showToast('✅ Profile updated!');newProfilePicFile=null;loadProfile();
+  }catch(e){showToast('❌ Error: '+e.message);}
+  btn.disabled=false;btn.innerHTML='<i class="fas fa-save"></i> Save Profile';
+};
+
+// SEARCH
+window.liveSearch=async v=>{if(v.length<2)return;showPage('search');document.getElementById('searchInput').value=v;doSearch(v);};
+window.doSearch=async v=>{const r=document.getElementById('searchResults');if(!v||v.length<2){r.innerHTML='<div class="empty-state"><i class="fas fa-search"></i><p>Type to search</p></div>';return;}r.innerHTML='<div style="text-align:center;padding:1rem;color:var(--muted)"><i class="fas fa-spinner fa-spin"></i></div>';try{const q=query(collection(db,'posts'),orderBy('createdAt','desc'),limit(20));const sn=await getDocs(q);const term=v.toLowerCase();const matches=[];sn.forEach(d=>{const p={id:d.id,...d.data()};if((p.caption||'').toLowerCase().includes(term)||(p.username||'').toLowerCase().includes(term))matches.push(p);});if(!matches.length){r.innerHTML='<div class="empty-state"><i class="fas fa-search"></i><p>No results found</p></div>';return;}r.innerHTML=matches.map(p=>{const ini=(p.username||'U').charAt(0).toUpperCase();return`<div class="search-result-item"><div class="search-avatar">${p.avatar?`<img src="${p.avatar}">`:`${ini}`}</div><div class="search-info"><div class="search-name">${p.username||'User'}</div><div class="search-sub">${(p.caption||'').substring(0,60)}${p.mediaURL?` · 📎`:''}</div></div></div>`;}).join('');}catch(e){r.innerHTML='<div class="empty-state"><i class="fas fa-exclamation"></i><p>Search failed</p></div>';}};
+
+// NOTIFICATIONS
+async function loadNotifs(){const list=document.getElementById('notifList');if(!list||!currentUser)return;try{const q=query(collection(db,'posts'),where('uid','==',currentUser.uid),orderBy('createdAt','desc'),limit(10));const sn=await getDocs(q);const notifs=[];sn.forEach(d=>{const p={id:d.id,...d.data()};if(p.likes?.length>0)notifs.push({type:'like',count:p.likes.length,caption:(p.caption||'').substring(0,40),time:p.createdAt});if(p.comments?.length>0)p.comments.forEach(c=>notifs.push({type:'comment',user:c.username,text:c.text,caption:(p.caption||'').substring(0,30),time:p.createdAt}));});if(!notifs.length){list.innerHTML='<div class="empty-state"><i class="fas fa-bell"></i><p>No notifications yet</p></div>';return;}list.innerHTML=notifs.slice(0,15).map(n=>{if(n.type==='like')return`<div class="notif-item unread"><div class="notif-avatar">❤️</div><div class="notif-text"><b>${n.count} people</b> liked your post "${n.caption||'post'}"</div></div>`;if(n.type==='comment')return`<div class="notif-item"><div class="notif-avatar">💬</div><div class="notif-text"><b>${n.user}</b> commented: "${n.text}"</div></div>`;return'';}).join('');}catch(e){if(list)list.innerHTML='<div class="empty-state"><i class="fas fa-bell"></i><p>No notifications yet</p></div>';}}
+
+function loadSuggested(){const d=[{n:'Alam Rahman',s:'2 mutual',uid:'demo1'},{n:'Nadia Islam',s:'Suggested',uid:'demo2'},{n:'Karim Hossain',s:'3 mutual',uid:'demo3'},{n:'Priya Das',s:'Suggested',uid:'demo4'}];const c=document.getElementById('suggestedUsers');if(c)c.innerHTML=d.map(x=>`<div class="suggest-item"><div class="suggest-avatar">${x.n[0]}</div><div class="suggest-info"><div class="suggest-name">${x.n}</div><div class="suggest-sub">${x.s}</div></div><button class="follow-btn" onclick="toggleFollow('${x.uid}',this)">Follow</button></div>`).join('');}
+window.showToast=msg=>{const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);};
+
+// STORIES
+let storyFile=null,allStories=[],currentStoryIdx=0,storyTimer=null;
+
+window.previewStory=inp=>{storyFile=inp.files[0];if(!storyFile)return;const pv=document.getElementById('storyPreview'),img=document.getElementById('storyPreviewImg'),vid=document.getElementById('storyPreviewVid'),zone=document.getElementById('storyZone');pv.style.display='block';zone.style.display='none';const url=URL.createObjectURL(storyFile);if(storyFile.type.startsWith('image')){img.src=url;img.style.display='block';vid.style.display='none';}else{vid.src=url;vid.style.display='block';img.style.display='none';}};
+
+window.submitStory=async()=>{
+  if(!currentUser)return openAuth();
+  if(!storyFile)return showToast('Select a photo or video');
+  const btn=document.getElementById('storyBtn');btn.disabled=true;btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Uploading...';
+  document.getElementById('storyProgress2').style.display='block';
+  try{
+    const mediaURL=await uploadCloud(storyFile,storyFile.type.startsWith('video')?'video':'photo');
+    const cap=document.getElementById('storyCaption').value.trim();
+    const expiry=Date.now()+(24*60*60*1000);// 24 hours
+    await addDoc(collection(db,'stories'),{uid:currentUser.uid,username:currentUser.displayName||'User',avatar:currentUser.photoURL||'',mediaURL,mediaType:storyFile.type.startsWith('video')?'video':'image',caption:cap,createdAt:serverTimestamp(),expiresAt:expiry});
+    closeModal('storyModal');showToast('📖 Story added!');storyFile=null;
+    document.getElementById('storyInput').value='';document.getElementById('storyPreview').style.display='none';document.getElementById('storyZone').style.display='block';document.getElementById('storyCaption').value='';document.getElementById('storyProgress2').style.display='none';document.getElementById('storyFill').style.width='0%';
+    loadStories();
+  }catch(e){showToast('❌ Error: '+e.message);}
+  btn.disabled=false;btn.innerHTML='<i class="fas fa-plus-circle"></i> Add to Story';
+};
+
+async function loadStories(){
+  const wrap=document.getElementById('storiesWrap');
+  const addBtn=wrap.querySelector('.add-story');
+  wrap.innerHTML='';wrap.appendChild(addBtn);
+  try{
+    const now=Date.now();
+    const q=query(collection(db,'stories'),orderBy('createdAt','desc'),limit(30));
+    const sn=await getDocs(q);
+    const userStories={};
+    sn.forEach(d=>{const s={id:d.id,...d.data()};if(s.expiresAt>now){if(!userStories[s.uid])userStories[s.uid]=[];userStories[s.uid].push(s);}});
+    Object.values(userStories).forEach(stories=>{
+      const s=stories[0];const ini=(s.username||'U').charAt(0).toUpperCase();
+      const item=document.createElement('div');item.className='story-item';
+      item.innerHTML=`<div class="story-ring"><div class="story-ring-inner">${s.avatar?`<img src="${s.avatar}">`:`${ini}`}</div></div><span class="story-name">${s.username}</span>`;
+      item.onclick=()=>viewStories(stories);
+      wrap.appendChild(item);
+    });
+  }catch(e){console.log('Stories error:',e);}
+}
+
+window.viewStories=(stories)=>{
+  allStories=stories;currentStoryIdx=0;
+  document.getElementById('storyViewer').classList.add('show');
+  showStory(0);
+};
+
+function showStory(idx){
+  if(idx>=allStories.length){closeStory();return;}
+  const s=allStories[idx];currentStoryIdx=idx;
+  const avatar=document.getElementById('storyAvatar');
+  avatar.innerHTML=s.avatar?`<img src="${s.avatar}">`:(s.username||'U').charAt(0).toUpperCase();
+  document.getElementById('storyUsername').textContent=s.username||'User';
+  document.getElementById('storyTime').textContent=s.createdAt?timeAgo(s.createdAt.toDate()):'';
+  document.getElementById('storyCaption').textContent=s.caption||'';
+  const media=document.getElementById('storyMedia');
+  if(s.mediaType==='video'){media.innerHTML=`<video src="${s.mediaURL}" autoplay playsinline style="max-width:100%;max-height:100%;"></video>`;}
+  else{media.innerHTML=`<img src="${s.mediaURL}" style="max-width:100%;max-height:100%;object-fit:contain;"/>`;}
+  // progress bars
+  const prog=document.getElementById('storyProgress');
+  prog.innerHTML=allStories.map((_,i)=>`<div class="story-progress-bar"><div class="story-progress-fill" id="spf_${i}" style="width:${i<idx?'100%':'0%'}"></div></div>`).join('');
+  if(storyTimer)clearInterval(storyTimer);
+  let w=0;
+  const fill=document.getElementById(`spf_${idx}`);
+  storyTimer=setInterval(()=>{w+=2;if(fill)fill.style.width=w+'%';if(w>=100){clearInterval(storyTimer);showStory(idx+1);}},100);
+}
+
+window.nextStory=()=>{if(storyTimer)clearInterval(storyTimer);showStory(currentStoryIdx+1);};
+window.prevStory=()=>{if(storyTimer)clearInterval(storyTimer);showStory(Math.max(0,currentStoryIdx-1));};
+window.closeStory=()=>{if(storyTimer)clearInterval(storyTimer);document.getElementById('storyViewer').classList.remove('show');allStories=[];};
+
+// call loadStories on auth
+onAuthStateChanged(auth,u=>{if(u)loadStories();else loadStories();});
+function timeAgo(d){const s=(Date.now()-d)/1000;if(s<60)return'Just now';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';return Math.floor(s/86400)+'d ago';}
+</script>
+</body>
+</html>
