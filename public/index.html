@@ -714,7 +714,7 @@ function mkCard(p){
           <span class="reaction-emoji" onclick="setReaction('${p.id}','👍')">👍</span>
         </div>
       </div>
-      <button class="action-btn"><i class="far fa-comment"></i><span>${p.comments?.length||0}</span></button>
+      <button class="action-btn" onclick="openComments('${p.id}',${JSON.stringify(p.comments||[])})"><i class="far fa-comment"></i><span>${p.comments?.length||0}</span></button>
       <button class="action-btn" onclick="sharePost('${p.id}')"><i class="fas fa-share"></i></button>
       <div class="spacer"></div>
       <button class="action-btn" onclick="this.classList.toggle('saved');this.querySelector('i').className=this.classList.contains('saved')?'fas fa-bookmark':'far fa-bookmark'"><i class="far fa-bookmark"></i></button>
@@ -740,7 +740,26 @@ let deleteTarget=null;
 window.confirmDelete=id=>{deleteTarget=id;document.getElementById('confirmModal').classList.add('show');document.querySelectorAll('.post-dropdown').forEach(x=>x.classList.remove('show'));};
 document.getElementById('confirmDeleteBtn').onclick=async()=>{if(!deleteTarget)return;try{await deleteDoc(doc(db,'posts',deleteTarget));document.getElementById('pc_'+deleteTarget)?.remove();document.getElementById('confirmModal').classList.remove('show');showToast('🗑️ Post deleted');deleteTarget=null;}catch(e){showToast('❌ Delete failed');}};
 
-window.toggleLike=async(id,btn)=>{if(!currentUser)return openAuth();const lk=btn.classList.contains('liked');btn.classList.toggle('liked');btn.querySelector('i').className=lk?'far fa-heart':'fas fa-heart';const sp=btn.querySelector('span:last-child');sp.textContent=lk?parseInt(sp.textContent)-1:parseInt(sp.textContent)+1;await updateDoc(doc(db,'posts',id),{likes:lk?arrayRemove(currentUser.uid):arrayUnion(currentUser.uid)});};
+window.toggleLike=async(id,btn)=>{
+  if(!currentUser)return openAuth();
+  const lk=btn.classList.contains('liked');
+  btn.classList.toggle('liked');
+  btn.querySelector('i').className=lk?'far fa-heart':'fas fa-heart';
+  const likeSpan=btn.querySelector('span');
+  const currentLikes=parseInt(likeSpan.textContent)||0;
+  likeSpan.textContent=lk?currentLikes-1:currentLikes+1;
+  try{
+    if(lk){
+      await updateDoc(doc(db,'posts',id),{likes:arrayRemove(currentUser.uid)});
+    }else{
+      await updateDoc(doc(db,'posts',id),{likes:arrayUnion(currentUser.uid)});
+    }
+  }catch(e){
+    console.log('Like error:',e);
+    btn.classList.toggle('liked');
+    likeSpan.textContent=currentLikes;
+  }
+};const sp=btn.querySelector('span:last-child');sp.textContent=lk?parseInt(sp.textContent)-1:parseInt(sp.textContent)+1;await updateDoc(doc(db,'posts',id),{likes:lk?arrayRemove(currentUser.uid):arrayUnion(currentUser.uid)});};
 
 // EMOJI REACTIONS
 let longPressTimer=null;
